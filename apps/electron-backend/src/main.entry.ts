@@ -17,8 +17,14 @@ import {
     publishCompileCacheOutcome,
     type CompileCacheModule,
 } from './app/services/compile-cache';
+import { activatePortableMode } from './app/services/portable-mode';
 
 declare const __non_webpack_require__: NodeJS.Require;
+
+// Portable mode first: it points the data root (and therefore the
+// userData path the compile cache is derived from) at `<exe dir>/data`,
+// so the V8 compile cache lands in the portable folder as well.
+activatePortableMode(app);
 
 publishCompileCacheOutcome(
     enableStartupCompileCache({

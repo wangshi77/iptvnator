@@ -1,4 +1,4 @@
-# Build IPTVnator v0.26.0 (with portable-mode patch) on Windows and
+# Build IPTVnator (with portable-mode patch) on Windows and
 # upload the compiled green version (win-unpacked folder) as an artifact.
 #
 # How to use:
@@ -14,6 +14,12 @@
 #      It is the compiled win-unpacked folder: unzip anywhere (not under
 #      Program Files) and run IPTVnator.exe. All data goes to the data
 #      folder next to the exe.
+#
+# NOTE: the Windows build requires a vendored Embedded MPV runtime.
+# Upstream CI resolves a pinned runtime archive
+# (tools/embedded-mpv/windows-runtime-pin.mjs) and stages it into
+# vendor/embedded-mpv/win32-x64 before building; without that step the
+# build-embedded-mpv task fails. This workflow mirrors those two steps.
 name: Build Windows portable
 
 on:
@@ -40,9 +46,23 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Resolve pinned Windows Embedded MPV runtime
+        id: windows-runtime-pin
+        shell: bash
+        run: node tools/embedded-mpv/windows-runtime-pin.mjs --github-output
+
+      - name: Stage Windows Embedded MPV runtime
+        shell: bash
+        env:
+          WINDOWS_RUNTIME_URL: ${{ steps.windows-runtime-pin.outputs.url }}
+          WINDOWS_RUNTIME_SHA256: ${{ steps.windows-runtime-pin.outputs.sha256 }}
+        run: pnpm embedded-mpv:stage-runtime:windows-archive -- "${WINDOWS_RUNTIME_URL}" "${WINDOWS_RUNTIME_SHA256}"
+
       - name: Build and package for Windows
         env:
           IPTVNATOR_REQUIRE_EMBEDDED_MPV: "1"
+          IPTVNATOR_EMBEDDED_MPV_PLATFORM: win32
+          IPTVNATOR_EMBEDDED_MPV_ARCH: x64
         run: pnpm run make:app -- --publishPolicy=never
 
       - name: Upload green version

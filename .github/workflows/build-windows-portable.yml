@@ -1,0 +1,53 @@
+# Build IPTVnator v0.26.0 (with portable-mode patch) on Windows and
+# upload the compiled green version (win-unpacked folder) as an artifact.
+#
+# How to use:
+#   1. Fork https://github.com/4gray/iptvnator on GitHub.
+#   2. Copy the portable-mode patch files from
+#      IPTVnator-0.26.0-portable-source-patch.zip into the fork, commit
+#      and push them to the fork (branch name does not matter).
+#   3. Put this file at .github/workflows/build-windows-portable.yml
+#      in the fork, commit and push it.
+#   4. Open the fork on GitHub -> Actions -> "Build Windows portable" ->
+#      Run workflow. Wait for it to finish (about 15-30 minutes).
+#   5. Download the artifact "iptvnator-windows-portable" from the run.
+#      It is the compiled win-unpacked folder: unzip anywhere (not under
+#      Program Files) and run IPTVnator.exe. All data goes to the data
+#      folder next to the exe.
+name: Build Windows portable
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.0
+        with:
+          version: 10.33.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.1'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and package for Windows
+        env:
+          IPTVNATOR_REQUIRE_EMBEDDED_MPV: "1"
+        run: pnpm run make:app -- --publishPolicy=never
+
+      - name: Upload green version
+        uses: actions/upload-artifact@v4
+        with:
+          name: iptvnator-windows-portable
+          path: dist/executables/win-unpacked
+          if-no-files-found: error
